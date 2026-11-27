@@ -1,5 +1,5 @@
 <template>
-  <AppNavbar v-if="!isKioskRoute" />
+  <AppNavbar v-if="!hideNavbar" />
   <router-view />
 </template>
 
@@ -10,6 +10,6 @@ import AppNavbar from './components/AppNavbar.vue'
 
 const route = useRoute()
 
-// Ocultar navbar en la ruta de kiosco
-const isKioskRoute = computed(() => route.path === '/kiosk')
+// Kiosco y pantalla pública van a TV: sin barra de navegación
+const hideNavbar = computed(() => route.path === '/kiosk' || route.path === '/display')
 </script>

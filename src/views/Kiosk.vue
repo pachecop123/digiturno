@@ -1,109 +1,66 @@
 <template>
   <div class="kiosk-diegoexito">
-    <div class="container-xl py-4">
-      <!-- Encabezado -->
-      <section class="tile">
-        <header class="tile-head-carniceria">
-          <div class="icon-wrapper-carniceria">
-            <i class="bi bi-person-plus-fill"></i>
-          </div>
-          <span class="section-title">Tomar Turno - Seccion Carnes</span>
-
-          <!-- Preferencias rápidas -->
-          <div class="ms-auto d-flex align-items-center gap-3">
-            <div class="form-check form-switch m-0 pref-switch">
-              <input class="form-check-input" type="checkbox" id="soundSwitch" v-model="soundOn">
-              <label class="form-check-label d-flex align-items-center gap-2" for="soundSwitch">
-                <i :class="soundOn ? 'bi bi-volume-up' : 'bi bi-volume-mute'"></i>
-                <span class="d-none d-sm-inline">Sonido</span>
-              </label>
-            </div>
-          </div>
-        </header>
-
-        <!-- Body con stats + acción -->
-        <div class="tile-body p-3 p-md-4">
-          <!-- Stats -->
-          <div class="row g-3 mb-3">
-            <div class="col-12 col-md-6">
-              <div class="mini-tile h-100">
-                <div class="mini-icon bg-primary-subtle text-primary">
-                  <i class="bi bi-upc-scan"></i>
-                </div>
-                <div>
-                  <div class="text-muted small">Último emitido</div>
-                  <div class="fs-3 fw-bold">{{ lastIssued }}</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-              <div class="mini-tile h-100">
-                <div class="mini-icon bg-success-subtle text-success">
-                  <i class="bi bi-people"></i>
-                </div>
-                <div>
-                  <div class="text-muted small">En espera</div>
-                  <div class="fs-3 fw-bold">{{ queueLength }}</div>
-                  <small class="text-muted">Personas antes que tú</small>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Acción principal -->
-          <div class="action-tile">
-            <p class="mb-4 text-muted fs-5">Presiona el botón para generar tu turno.</p>
-            <button
-              class="btn cta-btn-kiosk d-inline-flex align-items-center justify-content-center gap-3"
-              :disabled="loading"
-              @click="takeTicket"
-            >
-              <template v-if="!loading">
-                <i class="bi bi-person-plus-fill"></i>
-                <span class="cta-text">TOMAR TURNO</span>
-              </template>
-              <template v-else>
-                <span class="spinner-border spinner-border-lg" role="status" aria-hidden="true"></span>
-                <span class="cta-text">Generando…</span>
-              </template>
-            </button>
-            <small class="text-muted d-block mt-3">
-              Evita tocar varias veces: se protege contra clicks repetidos.
-            </small>
-          </div>
-
-          <!-- Ticket emitido -->
-          <div v-if="ticket" class="ticket-tile mt-4">
-            <div class="d-flex align-items-center justify-content-center flex-wrap gap-2">
-              <h3 class="mb-0">
-                Tu turno:
-                <span class="badge bg-success fs-3 align-middle">{{ ticket }}</span>
-              </h3>
-            </div>
-            <div class="mt-3 text-muted text-center">
-              <i class="bi bi-info-circle me-1"></i>
-              Muestra este número cuando te llamen en la pantalla.
-            </div>
-          </div>
+    <div class="kiosk-stage">
+      <header class="kiosk-brand">
+        <img src="/logo.png" alt="Diego Éxito" class="kiosk-logo" />
+        <div class="kiosk-brand-text">
+          <div class="kiosk-brand-name">DIEGO ÉXITO</div>
+          <div class="kiosk-brand-sub">Sección Carnes</div>
         </div>
+      </header>
 
-        <!-- Footer -->
-        <footer class="tile-foot-carniceria">
-          <span class="live-indicator-carniceria"></span>
-          Siempre Contigo - Listo para atenderte
-        </footer>
+      <section class="kiosk-stats">
+        <article class="stat-tile">
+          <span class="stat-label">Turno actual</span>
+          <strong class="stat-value">{{ currentTurn }}</strong>
+        </article>
+        <article class="stat-tile">
+          <span class="stat-label">Último emitido</span>
+          <strong class="stat-value">{{ lastIssued }}</strong>
+        </article>
+        <article class="stat-tile">
+          <span class="stat-label">En espera</span>
+          <strong class="stat-value">{{ queueLength }}</strong>
+        </article>
       </section>
+
+      <section v-if="ticket" class="kiosk-result">
+        <p class="result-kicker">Tu turno es</p>
+        <div class="result-number">{{ ticket }}</div>
+        <p class="result-note">Recoge tu boleta y espera el llamado en la pantalla.</p>
+      </section>
+
+      <section v-else class="kiosk-action">
+        <button
+          class="cta-btn-kiosk"
+          type="button"
+          :disabled="loading"
+          @click="takeTicket"
+        >
+          <template v-if="!loading">
+            <i class="bi bi-person-plus-fill"></i>
+            <span>TOMAR TURNO</span>
+          </template>
+          <template v-else>
+            <span class="spinner-border" role="status" aria-hidden="true"></span>
+            <span>Generando…</span>
+          </template>
+        </button>
+      </section>
+
+      <footer class="kiosk-foot">
+        <span class="live-dot"></span>
+        Siempre Contigo
+      </footer>
     </div>
 
-    <!-- ====== TEMPLATE DE IMPRESIÓN 80mm ====== -->
     <div id="ticket-print" aria-hidden="true">
       <div class="tp-wrapper">
         <div class="tp-header">
           <img src="/logo.png" alt="Diego Éxito" class="tp-logo-img">
           <div class="tp-brand-wrapper">
             <div class="tp-brand">DIEGO ÉXITO</div>
-            <div class="tp-sub">Seccion Carnes</div>
+            <div class="tp-sub">Sección Carnes</div>
           </div>
         </div>
 
@@ -124,42 +81,52 @@
         </div>
       </div>
     </div>
-    <!-- ====== /TEMPLATE DE IMPRESIÓN ====== -->
   </div>
 </template>
 
 <script setup>
-import store from '../store'
+import store, { socket } from '../store'
 import Swal from 'sweetalert2'
-import { computed, ref, nextTick } from 'vue'
-import { jsPDF } from 'jspdf' // <= NUEVO
+import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
 
-// Estado local
-const ticket    = ref(null)
-const loading   = ref(false)
-const soundOn   = ref(true) // toggle de sonido
-const printedAt = ref('')   // fecha/hora para la boleta
+const LOCK_MS = 3000
+const SHOW_MS = 6000
+const CONFIRM_MS = 5000
 
-// Derivados del store (seguros)
-const prefix = computed(() => store.state.prefix || 'C')
+const ticket = ref(null)
+const loading = ref(false)
+const printedAt = ref('')
+
+let resetTimer = null
+let unlockTimer = null
+let stopWait = null
+
 const queueLength = computed(() =>
   Array.isArray(store.state.queue) ? store.state.queue.length : 0
 )
 
-// Último emitido formateado
+const currentTurn = computed(() => store.state.current || '—')
+
 const lastIssued = computed(() => {
   const n = Number(store.state.lastIssued || 0)
-  return !n ? '—' : `${prefix.value}-${String(n).padStart(3, '0')}`
+  return n ? formatIssued(n) : '—'
 })
 
-// Beep simple (opcional)
+function formatIssued(n) {
+  const num = String(n).padStart(3, '0')
+  const prefix = store.state.prefix
+  return prefix ? `${prefix}-${num}` : num
+}
+
 function beep() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)()
     const o = ctx.createOscillator()
     const g = ctx.createGain()
-    o.type = 'sine'; o.frequency.value = 880
-    o.connect(g); g.connect(ctx.destination)
+    o.type = 'sine'
+    o.frequency.value = 880
+    o.connect(g)
+    g.connect(ctx.destination)
     g.gain.setValueAtTime(0.0001, ctx.currentTime)
     g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02)
     o.start()
@@ -170,377 +137,305 @@ function beep() {
   } catch {}
 }
 
-/* ===============================
-   DESCARGA AUTOMÁTICA: PDF 80mm
-   =============================== */
-async function downloadTicketPdf() {
-  if (!ticket.value) return
-
-  // Tamaño: 80mm x 120mm (ajusta la altura si quieres)
-  const doc = new jsPDF({ unit: 'mm', format: [80, 120] })
-  const cx = 40 // centro horizontal
-  let y = 8
-
-  // Logo y encabezado lado a lado
-  let logoWidth = 0
-  let logoHeight = 0
-  let logoX = 5 // margen izquierdo
-  
-  try {
-    const logoImg = new Image()
-    logoImg.src = '/logo.png'
-    await new Promise((resolve, reject) => {
-      logoImg.onload = () => {
-        logoWidth = 15 // ancho del logo reducido en mm
-        logoHeight = (logoImg.height / logoImg.width) * logoWidth
-        doc.addImage(logoImg, 'PNG', logoX, y, logoWidth, logoHeight)
-        resolve()
+function waitForIssue(previous) {
+  return new Promise((resolve, reject) => {
+    const current = Number(store.state.lastIssued || 0)
+    if (current > previous) {
+      resolve(current)
+      return
+    }
+    const timer = setTimeout(() => {
+      stopWait?.()
+      stopWait = null
+      reject(new Error('timeout'))
+    }, CONFIRM_MS)
+    stopWait = watch(() => store.state.lastIssued, (value) => {
+      const next = Number(value || 0)
+      if (next > previous) {
+        clearTimeout(timer)
+        stopWait?.()
+        stopWait = null
+        resolve(next)
       }
-      logoImg.onerror = reject
-      setTimeout(() => resolve(), 100) // timeout si no carga
     })
-  } catch (e) {
-    console.log('Logo no disponible para PDF')
-  }
-
-  // Texto al lado del logo
-  const textX = logoX + logoWidth + 2 // 2mm de espacio entre logo y texto
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(14)
-  doc.text('DIEGO ÉXITO', textX, y + 4); 
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
-  doc.text('Seccion carnes', textX, y + 8); 
-  
-  // Ajustar y según el logo o texto (el que sea más alto)
-  y += Math.max(logoHeight, 10) + 3
-
-  // Separador
-  doc.setDrawColor(0); doc.setLineWidth(0.2)
-  doc.line(5, y, 75, y); y += 8
-
-  // Título + Turno
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(11)
-  doc.text('TURNO', cx, y, { align: 'center' }); y += 10
-
-  doc.setFont('courier', 'bold'); doc.setFontSize(34)
-  doc.text(String(ticket.value || '—'), cx, y, { align: 'center' }); y += 10
-
-  // Separador
-  doc.setDrawColor(0); doc.setLineWidth(0.2)
-  doc.line(5, y, 75, y); y += 6
-
-  // Info
-  const rows = [
-    ['Fecha', printedAt.value || '—'],
-    ['En cola', String(queueLength.value)]
-  ]
-  doc.setFont('courier', 'bold'); doc.setFontSize(11)
-  rows.forEach(([k, v]) => {
-    y += 7
-    doc.text(k, 8, y)
-    doc.setFont('courier', 'normal')
-    doc.text(v, 72, y, { align: 'right' })
-    doc.setFont('courier', 'bold')
   })
-
-  y += 6
-  doc.setDrawColor(0); doc.line(5, y, 75, y); y += 7
-
-  const filename = `ticket_${String(ticket.value).replace(/\s+/g, '')}.pdf`
-  doc.save(filename) // ← dispara la descarga
 }
 
-/* ====================================
-   Generar ticket (imprime automáticamente)
-   ==================================== */
-async function takeTicket() {
-  if (loading.value) return
-  loading.value = true
-  try {
-    const t = store.issueTicket()
-    ticket.value = t
-    if (soundOn.value) beep()
+function clearTimers() {
+  if (resetTimer) {
+    clearTimeout(resetTimer)
+    resetTimer = null
+  }
+  if (unlockTimer) {
+    clearTimeout(unlockTimer)
+    unlockTimer = null
+  }
+}
 
-    // Sella fecha/hora para la boleta de impresión
+function holdLock(startedAt) {
+  const wait = Math.max(0, LOCK_MS - (Date.now() - startedAt))
+  unlockTimer = setTimeout(() => {
+    loading.value = false
+    unlockTimer = null
+  }, wait)
+}
+
+async function takeTicket() {
+  if (loading.value || ticket.value) return
+  const startedAt = Date.now()
+  loading.value = true
+
+  if (!socket.connected) {
+    holdLock(startedAt)
+    Swal.fire('Sin conexión', 'No se pudo comunicar con el servidor. Intenta de nuevo.', 'error')
+    return
+  }
+
+  const previous = Number(store.state.lastIssued || 0)
+
+  try {
+    store.issueTicket()
+    const confirmed = await waitForIssue(previous)
+    ticket.value = formatIssued(confirmed)
+    beep()
+
     const now = new Date()
     printedAt.value = now.toLocaleString('es-CO', {
       year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit'
     })
 
-    // Esperar a que Vue actualice el DOM con los datos del ticket
     await nextTick()
+    setTimeout(() => { window.print() }, 100)
 
-    // Imprimir automáticamente sin diálogo
-    // Usar setTimeout para asegurar que el DOM está actualizado
-    setTimeout(() => {
-      window.print()
-    }, 100)
-
-    // Aviso corto (no bloquea la impresión)
-    setTimeout(() => {
-      Swal.fire({
-        title: 'Turno generado',
-        html: `<div style="font-size:1.2rem">Tu turno es <b>${t}</b></div>`,
-        icon: 'success',
-        timer: 1200,
-        showConfirmButton: false
-      })
-    }, 150)
-  } catch (e) {
-    console.error(e)
-    Swal.fire('Error', 'No se pudo generar el turno', 'error')
-  } finally {
-    setTimeout(() => (loading.value = false), 300)
+    resetTimer = setTimeout(() => {
+      ticket.value = null
+      loading.value = false
+      resetTimer = null
+    }, SHOW_MS)
+  } catch (error) {
+    console.error(error)
+    holdLock(startedAt)
+    Swal.fire('Error', 'No se pudo confirmar el turno. No se imprimió la boleta.', 'error')
   }
 }
 
-// Acciones rápidas
-async function copyTicket() {
-  if (!ticket.value) return
-  try {
-    await navigator.clipboard.writeText(ticket.value)
-    Swal.fire({
-      title: 'Copiado',
-      text: `Turno ${ticket.value} copiado al portapapeles`,
-      icon: 'success',
-      timer: 1000,
-      showConfirmButton: false
-    })
-  } catch {
-    Swal.fire('Ups', 'No se pudo copiar. Intenta manualmente.', 'warning')
-  }
-}
-
-function shareWhatsApp() {
-  if (!ticket.value) return
-  const msg = `Mi turno es ${ticket.value}.`
-  const url = `https://wa.me/?text=${encodeURIComponent(msg)}`
-  window.open(url, '_blank')
-}
-
-// Imprimir boleta térmica 80mm (opcional, como ya la tenías)
-async function printTicket() {
-  if (!ticket.value) return
-  const now = new Date()
-  printedAt.value = now.toLocaleString('es-CO', {
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit'
-  })
-  await nextTick()
-  window.print()
-}
+onBeforeUnmount(() => {
+  clearTimers()
+  stopWait?.()
+  stopWait = null
+})
 </script>
 
-
 <style scoped>
-/* =========================
-   Paleta y base (alineada a Display Diego Éxito)
-   ========================= */
 .kiosk-diegoexito {
   --diego-red: #C41E3A;
   --diego-red-dark: #A61729;
   --diego-blue: #1E40AF;
   --diego-blue-dark: #1D4ED8;
-  --diego-white: #ffffff;
+  --diego-cream: #FEF7ED;
 
-  --tile-border: rgba(196, 30, 58, 0.25);
-  --tile-shadow: rgba(196, 30, 58, 0.25);
-
-  background: #fafafa;
-  min-height: 100dvh;
-  height: 100vh;
-  width: 100%;
-  position: fixed;
-  top: 0;
-  left: 0;
-  overflow-y: auto;
-  color: #212529;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(ellipse at top, var(--diego-red) 0%, var(--diego-red-dark) 42%, #8B0000 100%);
 }
 
-/* ======= Tile base ======= */
-.tile {
-  background: rgba(255, 255, 255, .98);
-  border: 2px solid var(--tile-border);
-  border-radius: 20px;
-  box-shadow: 0 12px 36px var(--tile-shadow);
-  overflow: hidden;
+.kiosk-stage {
+  height: 100%;
+  width: min(1100px, 96vw);
+  margin: 0 auto;
+  padding: clamp(.6rem, 1.6vh, 1.2rem) 0;
   display: flex;
   flex-direction: column;
+  gap: clamp(.6rem, 1.4vh, 1rem);
+  min-height: 0;
 }
 
-/* Header y footer estilo carnicería */
-.tile-head-carniceria {
-  background: linear-gradient(135deg, var(--diego-red) 0%, var(--diego-red-dark) 100%);
-  padding: 1.1rem 1.25rem;
-  display: flex; align-items: center; gap: 1rem;
+.kiosk-brand {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: rgba(255, 255, 255, .96);
+  color: var(--diego-red);
+  border-radius: 22px;
+  padding: clamp(.7rem, 1.6vh, 1.1rem) 1.25rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+
+.kiosk-logo {
+  width: clamp(72px, 12vh, 108px);
+  height: auto;
+  object-fit: contain;
+}
+
+.kiosk-brand-name {
+  font-weight: 900;
+  letter-spacing: .06em;
+  font-size: clamp(1.8rem, 4vh, 2.8rem);
+  line-height: 1;
+}
+
+.kiosk-brand-sub {
+  margin-top: .25rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--diego-blue);
+  font-size: clamp(1rem, 2.2vh, 1.35rem);
+}
+
+.kiosk-stats {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.stat-tile {
+  background: rgba(255, 255, 255, .96);
+  color: #1f2937;
+  border-radius: 18px;
+  padding: clamp(.7rem, 1.5vh, 1rem) .8rem;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .12);
+}
+
+.stat-label {
+  display: block;
+  font-size: clamp(.85rem, 1.6vh, 1.05rem);
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: .02em;
+}
+
+.stat-value {
+  display: block;
+  margin-top: .15rem;
+  font-size: clamp(1.8rem, 4.2vh, 2.8rem);
+  line-height: 1.05;
+  color: var(--diego-red);
+}
+
+.kiosk-action,
+.kiosk-result {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .97);
+  border-radius: 24px;
+  padding: clamp(1rem, 2vh, 1.5rem);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .16);
+}
+
+.cta-btn-kiosk {
+  width: min(100%, 760px);
+  min-height: clamp(160px, 32vh, 280px);
+  border: 0;
+  border-radius: 28px;
   color: #fff;
-}
-.tile-foot-carniceria {
-  background: linear-gradient(135deg, var(--diego-blue) 0%, var(--diego-blue-dark) 100%);
-  padding: .9rem 1.25rem;
-  color: #fff; text-align: center; font-weight: 600;
-  display: flex; align-items: center; justify-content: center; gap: .5rem;
-}
-
-.icon-wrapper-carniceria {
-  background: #fff; color: var(--diego-red);
-  padding: .65rem; border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0,0,0,.12);
-  display: grid; place-items: center;
-}
-.icon-wrapper-carniceria i { font-size: 1.15rem; }
-.section-title { font-weight: 800; letter-spacing: .3px; }
-
-/* Indicador en vivo */
-.live-indicator-carniceria{
-  width: 10px; height: 10px; border-radius: 50%; background: #10b981;
-  animation: pulse 2s infinite; box-shadow: 0 0 12px rgba(16, 185, 129, .75);
-}
-@keyframes pulse { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.65; transform:scale(1.2)} }
-
-/* ======= Body ======= */
-.tile-body { background: #fff; }
-
-/* Mini tiles (stats) */
-.mini-tile{
-  display: flex; gap: .9rem; align-items: center;
-  border: 1px solid #eef1f4; border-radius: 14px; padding: .9rem 1rem;
-  background: #fff; box-shadow: 0 4px 18px rgba(16,24,40,.04);
-}
-.mini-icon{
-  width: 44px; height: 44px; border-radius: 10px;
-  display: grid; place-items: center; font-size: 1.25rem;
+  background: linear-gradient(135deg, var(--diego-red), var(--diego-blue));
+  font-size: clamp(2.4rem, 6vh, 4.2rem);
+  font-weight: 900;
+  letter-spacing: .08em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  box-shadow: 0 18px 40px rgba(196, 30, 58, .35);
+  touch-action: manipulation;
 }
 
-/* Acción principal */
-.action-tile{
-  border: 1px dashed rgba(0,0,0,.12);
-  border-radius: 14px; padding: 2rem; background: #fff;
+.cta-btn-kiosk i { font-size: 1.15em; }
+
+.cta-btn-kiosk:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+}
+
+.cta-btn-kiosk:not(:disabled):active {
+  transform: scale(.985);
+}
+
+.result-kicker {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vh, 2rem);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--diego-blue);
+}
+
+.result-number {
+  margin-top: .2rem;
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-weight: 900;
+  font-size: clamp(6rem, 18vh, 11rem);
+  line-height: .9;
+  color: var(--diego-red);
+}
+
+.result-note {
+  margin: .8rem 0 0;
+  font-size: clamp(1.05rem, 2.2vh, 1.4rem);
+  font-weight: 700;
+  color: #4b5563;
   text-align: center;
 }
 
-/* Botón gradiente - Super llamativo para kiosco */
-.cta-btn-kiosk{
-  --g1: var(--diego-red);
-  --g2: var(--diego-blue);
-  background: linear-gradient(135deg, var(--g1), var(--g2));
-  border: 0; 
-  color: #fff; 
-  font-weight: 900;
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
-  border-radius: 1.2rem; 
-  padding: 1.8rem 3rem;
-  min-width: 320px;
-  width: 100%;
-  max-width: 500px;
-  box-shadow: 0 15px 35px rgba(196, 30, 58, 0.4), 0 5px 15px rgba(30, 64, 175, 0.3);
-  transition: all .2s ease;
-  position: relative;
-  overflow: hidden;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.kiosk-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  background: linear-gradient(135deg, var(--diego-blue), var(--diego-blue-dark));
+  border-radius: 16px;
+  padding: .75rem 1rem;
+  font-weight: 800;
+  font-size: clamp(1rem, 2vh, 1.25rem);
 }
 
-.cta-btn-kiosk::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
-  transition: left .5s ease;
+.live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, .8);
 }
 
-.cta-btn-kiosk:hover::before {
-  left: 100%;
-}
-
-.cta-btn-kiosk:hover{ 
-  filter: brightness(1.1) saturate(1.1); 
-  transform: translateY(-3px) scale(1.02); 
-  box-shadow: 0 20px 45px rgba(196, 30, 58, 0.5), 0 8px 20px rgba(30, 64, 175, 0.4);
-}
-
-.cta-btn-kiosk:active{ 
-  transform: translateY(-1px) scale(0.98); 
-  box-shadow: 0 10px 25px rgba(196, 30, 58, 0.4), 0 4px 12px rgba(30, 64, 175, 0.3);
-}
-
-.cta-btn-kiosk:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.cta-btn-kiosk i {
-  font-size: 1.5em;
-}
-
-.cta-text {
-  font-size: 1em;
-  font-weight: 900;
-  letter-spacing: 0.15em;
-}
-
-/* Ticket emitido (vista) */
-.ticket-tile{
-  border: 1px solid #eef1f4; border-radius: 14px; padding: 1.25rem; background: #fff;
-  box-shadow: 0 6px 22px rgba(16,24,40,.05);
-}
-
-/* Switch estilo */
-.pref-switch .form-check-input{
-  width: 2.6rem; height: 1.4rem; cursor: pointer;
-  background-color: rgba(255,255,255,.4); border-color: rgba(255,255,255,.6);
-}
-.pref-switch .form-check-input:checked{
-  background-color: #10b981; border-color: #10b981;
-}
-
-/* =========================
-   IMPRESIÓN TÉRMICA 80mm
-   ========================= */
-
-/* Oculta el template en pantalla */
 #ticket-print { display: none; }
 
-/* Solo impresión: muestra el ticket y oculta lo demás */
 @media print {
-  /* tamaño del papel térmico 80mm; margenes al mínimo */
-  @page {
-    size: 80mm auto;
-    margin: 0;
-  }
+  @page { size: 80mm auto; margin: 0; }
 
-  /* oculta todo menos el contenedor del ticket */
   body * { visibility: hidden; }
   #ticket-print, #ticket-print * { visibility: visible; }
 
-  /* posiciona el ticket arriba a la izquierda */
   #ticket-print {
     display: block !important;
-    position: absolute; left: 0; top: 0;
+    position: absolute;
+    left: 0;
+    top: 0;
     width: 80mm;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  /* Asegurar que el logo se imprima correctamente */
   #ticket-print .tp-logo-img {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    image-rendering: -webkit-optimize-contrast;
-    image-rendering: crisp-edges;
   }
 }
 
-/* Estilos del ticket (se ven en impresión) */
 #ticket-print .tp-wrapper {
-  width: 72mm;           /* ancho útil típico */
+  width: 72mm;
   margin: 0 auto;
   padding: 6mm 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -560,12 +455,8 @@ async function printTicket() {
   height: auto;
   object-fit: contain;
   flex-shrink: 0;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
 }
-#ticket-print .tp-brand-wrapper {
-  flex: 1;
-}
+#ticket-print .tp-brand-wrapper { flex: 1; }
 #ticket-print .tp-brand {
   font-weight: 900;
   font-size: 16px;
@@ -577,19 +468,9 @@ async function printTicket() {
   font-weight: 700;
   font-size: 11px;
   margin-top: 1mm;
-  line-height: 1.2;
 }
-#ticket-print .tp-sep {
-  text-align: center;
-  font-weight: 400;
-  letter-spacing: .5px;
-  margin: 6px 0;
-}
-#ticket-print .tp-field {
-  text-align: center;
-  margin-top: 6px;
-  font-weight: 700;
-}
+#ticket-print .tp-sep { text-align: center; margin: 6px 0; }
+#ticket-print .tp-field { text-align: center; margin-top: 6px; font-weight: 700; }
 #ticket-print .tp-code {
   text-align: center;
   font-weight: 900;
@@ -602,24 +483,12 @@ async function printTicket() {
   padding: 2px 0;
   margin: 0 2mm;
 }
-#ticket-print .tp-note {
-  text-align: center;
-  margin-top: 6px;
-}
-#ticket-print .tp-thanks {
-  text-align: center;
-  margin-top: 8px;
-  font-weight: 700;
-}
-#ticket-print .tp-cut {
-  margin-top: 8px;
-  border-top: 1px dashed #000;
-  height: 0;
+
+@media (max-width: 720px) {
+  .kiosk-stats { grid-template-columns: 1fr; }
 }
 
-/* Accesibilidad / reduce motion */
-@media (prefers-reduced-motion: reduce){
-  .cta-btn, .tile { transition: none !important; }
-  .live-indicator-carniceria { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cta-btn-kiosk:active { transform: none; }
 }
 </style>

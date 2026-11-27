@@ -146,4 +146,5 @@ if (channel) {
   }
 }
 
+export { socket }
 export default { state, issueTicket, callNext, finalizeCurrent, resetQueue }

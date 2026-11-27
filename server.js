@@ -5,7 +5,7 @@ import cors from 'cors'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import { readdir, unlink, writeFile } from 'fs/promises'
-import { existsSync } from 'fs'
+import { existsSync, mkdirSync } from 'fs'
 import multer from 'multer'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -109,6 +109,7 @@ app.post('/api/ads/upload', upload.single('ad'), (req, res) => {
       return res.status(400).json({ error: 'No se recibió ningún archivo' })
     }
 
+    io.emit('ads-updated')
     res.json({
       message: 'Archivo subido exitosamente',
       filename: req.file.filename,
@@ -141,6 +142,7 @@ app.delete('/api/ads/:filename', async (req, res) => {
     }
 
     await unlink(filePath)
+    io.emit('ads-updated')
     res.json({ message: 'Archivo eliminado exitosamente' })
   } catch (error) {
     console.error('Error eliminando publicidad:', error)
@@ -218,6 +220,9 @@ io.on('connection', (socket) => {
 })
 
 
+
+const adsDir = join(__dirname, 'public', 'ads')
+if (!existsSync(adsDir)) mkdirSync(adsDir, { recursive: true })
 
 const PORT = process.env.PORT || 3002
 server.listen(PORT, '0.0.0.0', () => {

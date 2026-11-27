@@ -57,9 +57,22 @@ a { text-decoration: none; }
 .theme-dark .app-navbar .nav-link:hover { background: rgba(255,255,255,.06); }
 .app-navbar .nav-link.active { background: rgba(13,110,253,.12); color: var(--brand); }
 
-/* Ocultar navbar en la vista de kiosco */
-body:has(.kiosk-diegoexito) .app-navbar {
+/* Ocultar navbar en kiosco, en la pantalla pública y en modo TV */
+body:has(.kiosk-diegoexito) .app-navbar,
+body:has(.display-diegoexito) .app-navbar,
+body.hide-navbar .app-navbar {
   display: none !important;
+}
+
+body.hide-navbar,
+body.fullscreen-mode {
+  overflow: hidden;
+}
+
+body.fullscreen-mode .display-diegoexito {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
 /* =========================
@@ -202,15 +215,3 @@ body { background: var(--bg); color: var(--text); }
 #ticket-print .tp-note { text-align: center; margin-top: 6px; }
 #ticket-print .tp-thanks { text-align: center; margin-top: 8px; font-weight: 700; }
 #ticket-print .tp-cut { margin-top: 8px; border-top: 1px dashed #000; height: 0; }
-
-#app > div > div > div > section.tile.tile-ads-diegoexito {
-  /* Modifica estos valores según necesites */
-  width: 1000px;
-  height: 800px;
-}
-
-#app > div > div > div > section.tile.tile-turn-carniceria{
-  /* Modifica estos valores según necesites */
-  width: 350px;
-  height: 800px;
-}
