@@ -36,7 +36,7 @@
         :src="layer.ad.path"
         muted
         playsinline
-        preload="auto"
+        :preload="layer.shown || layer.onTop ? 'auto' : 'metadata'"
         @ended="onVideoEnded(layer)"
         @error="onVideoError(layer)"
         @loadedmetadata="onVideoMeta(layer, $event)"
@@ -175,6 +175,7 @@ function silenceVideo(el) {
 
 function parkVideo(el) {
   if (!el) return
+  el.preload = 'metadata'
   silenceVideo(el)
   try { el.pause() } catch {}
   try { el.currentTime = 0 } catch {}
@@ -182,6 +183,7 @@ function parkVideo(el) {
 
 async function playVideo(el) {
   if (!el) return false
+  el.preload = 'auto'
   silenceVideo(el)
   try { el.currentTime = 0 } catch {}
   try {

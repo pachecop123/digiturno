@@ -39,7 +39,7 @@
                 <div>
                   <div class="small text-muted">Estado en tiempo real</div>
                   <div class="fw-semibold">
-                    Prefijo: <span class="badge bg-secondary">{{ prefix }}</span>
+                    Cola de carnes
                   </div>
                 </div>
               </div>
@@ -120,12 +120,14 @@ import { RouterLink } from 'vue-router'
 import store from '../store'
 
 /* Derivados seguros (evitan errores si el estado no existe aún) */
-const prefix = computed(() => store.state?.prefix || 'C')
 const queueLength = computed(() => Array.isArray(store.state?.queue) ? store.state.queue.length : 0)
 const currentOrDash = computed(() => store.state?.current || '—')
 const lastIssued = computed(() => {
   const n = Number(store.state?.lastIssued || 0)
-  return !n ? '—' : `${prefix.value}-${String(n).padStart(3, '0')}`
+  if (!n) return '—'
+  const num = String(n).padStart(3, '0')
+  const prefix = store.state?.prefix
+  return prefix ? `${prefix}-${num}` : num
 })
 </script>
 

@@ -1,7 +1,10 @@
 @echo off
 REM ========================================
 REM  Iniciador Digiturno - Diego Exito
+REM  Un solo proceso (node server.js) y la pantalla en kiosco.
 REM ========================================
+
+if /i "%~1"=="--open-display" goto OpenDisplay
 
 echo.
 echo ================================================
@@ -28,28 +31,69 @@ echo   INICIANDO SERVICIOS...
 echo ================================================
 echo.
 
-REM Abrir el navegador después de 15 segundos en kiosco real (perfil propio)
-set "DISPLAY_URL=http://localhost:3000/display"
-set "DISPLAY_PROFILE=%LOCALAPPDATA%\DigiturnoDisplay"
-start /MIN cmd /c "timeout /t 15 /nobreak > nul && if exist \"%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe\" (start \"\" \"%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe\" --kiosk --user-data-dir=\"%DISPLAY_PROFILE%\" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%) else if exist \"C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe\" (start \"\" \"C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe\" --kiosk --user-data-dir=\"%DISPLAY_PROFILE%\" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%) else if exist \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" (start \"\" \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --kiosk --user-data-dir=\"%DISPLAY_PROFILE%\" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%) else if exist \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" (start \"\" \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --kiosk --user-data-dir=\"%DISPLAY_PROFILE%\" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%) else if exist \"C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe\" (start \"\" \"C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe\" --kiosk --user-data-dir=\"%DISPLAY_PROFILE%\" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%) else (start %DISPLAY_URL%)"
+if not exist "dist\index.html" (
+    echo [*] No se encontro dist\index.html. Compilando una sola vez...
+    call npm run build
+    if errorlevel 1 (
+        echo ERROR: npm run build fallo
+        pause
+        exit /b 1
+    )
+    echo.
+)
 
-echo [*] Navegador se abrira automaticamente en 15 segundos...
-echo [*] Pantalla Display: %DISPLAY_URL% (kiosco, perfil DigiturnoDisplay)
-echo [*] Frontend: http://localhost:3000
-echo [*] Backend:  http://localhost:3002
+REM El navegador espera 3 segundos en otra ventana. Este proceso solo corre node.
+set "PORT=3000"
+start "" /MIN "%~f0" --open-display
+
+echo [*] Navegador se abrira automaticamente en 3 segundos...
+echo [*] Pantalla Display: http://localhost:3000/display
+echo [*] Servidor unico: http://localhost:3000
 echo.
 echo ================================================
 echo   LOGS DEL SERVIDOR
 echo ================================================
 echo.
 
-REM Ejecutar npm start directamente en esta terminal (sin cerrar)
-npm run start
+node server.js
 
-REM Esta línea solo se ejecutará si npm start se detiene o falla
 echo.
 echo ================================================
 echo   SERVIDOR DETENIDO
 echo ================================================
 echo.
 pause
+exit /b 0
+
+:OpenDisplay
+timeout /t 3 /nobreak >nul
+set "DISPLAY_URL=http://localhost:3000/display"
+set "DISPLAY_PROFILE=%LOCALAPPDATA%\DigiturnoDisplay"
+
+if exist "%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe" (
+    start "" "%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe" --kiosk --user-data-dir="%DISPLAY_PROFILE%" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%
+    exit /b 0
+)
+
+if exist "C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" (
+    start "" "C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe" --kiosk --user-data-dir="%DISPLAY_PROFILE%" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%
+    exit /b 0
+)
+
+if exist "C:\Program Files\Google\Chrome\Application\chrome.exe" (
+    start "" "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk --user-data-dir="%DISPLAY_PROFILE%" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%
+    exit /b 0
+)
+
+if exist "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" (
+    start "" "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk --user-data-dir="%DISPLAY_PROFILE%" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%
+    exit /b 0
+)
+
+if exist "C:\Program Files\Microsoft\Edge\Application\msedge.exe" (
+    start "" "C:\Program Files\Microsoft\Edge\Application\msedge.exe" --kiosk --user-data-dir="%DISPLAY_PROFILE%" --autoplay-policy=no-user-gesture-required --disable-infobars --disable-session-crashed-bubble --disable-restore-session-state --no-first-run --no-default-browser-check %DISPLAY_URL%
+    exit /b 0
+)
+
+start "" %DISPLAY_URL%
+exit /b 0

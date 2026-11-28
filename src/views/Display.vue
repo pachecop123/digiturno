@@ -87,14 +87,14 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import store, { socket } from '../store'
 import AdsStage from '../components/AdsStage.vue'
+import { speakTurn } from '../speech'
 
 /* Derivados del store */
 const current      = computed(() => store.state?.current ?? null)
 const lastAttended = computed(() => store.state?.lastAttended ?? null)
-const prefix       = computed(() => store.state?.prefix || 'C')
 const queue        = computed(() => Array.isArray(store.state?.queue) ? store.state.queue : [])
 
 /* ===== Fecha y hora en tiempo real ===== */
@@ -160,55 +160,15 @@ function onAdsUpdated() {
 
 /* Prioridad de visualización */
 const showing = computed(() =>
-  current.value || lastAttended.value || queue.value[0] || `${prefix.value}-000`
+  current.value || lastAttended.value || '---'
 )
 
 /* Anunciar el turno por voz cuando cambia */
 function announceTurn(turnNumber) {
   try {
-    // Verificar si el navegador soporta Web Speech API
-    if ('speechSynthesis' in window) {
-      // Cancelar cualquier anuncio anterior
-      window.speechSynthesis.cancel()
-      
-      // Crear el mensaje a pronunciar
-      // Formatear el número del turno para que se pronuncie mejor
-      const turnFormatted = String(turnNumber).replace(/-/g, ' ')
-      const message = `Turno ${turnFormatted}. Por favor acérquese a la sección de carnes`
-      
-      // Crear el objeto de síntesis de voz
-      const utterance = new SpeechSynthesisUtterance(message)
-      
-      // Configurar la voz (intentar usar español)
-      const voices = window.speechSynthesis.getVoices()
-      const spanishVoice = voices.find(voice => 
-        voice.lang.startsWith('es') || voice.lang.includes('Spanish')
-      )
-      
-      if (spanishVoice) {
-        utterance.voice = spanishVoice
-      } else {
-        // Si no hay voz en español, usar la voz predeterminada
-        utterance.lang = 'es-ES'
-      }
-      
-      // Configurar propiedades de la voz
-      utterance.rate = 0.9  // Velocidad (0.1 a 10)
-      utterance.pitch = 1.0  // Tono (0 a 2)
-      utterance.volume = 1.0  // Volumen (0 a 1)
-      
-      // Reproducir el anuncio
-      window.speechSynthesis.speak(utterance)
-      
-      console.log('Anunciando turno:', turnNumber)
-    } else {
-      console.warn('El navegador no soporta síntesis de voz')
-      // Fallback: reproducir sonido si no hay soporte de voz
-      playFallbackSound()
-    }
+    if (!speakTurn(turnNumber)) playFallbackSound()
   } catch (error) {
     console.warn('Error al anunciar el turno:', error)
-    // Fallback: reproducir sonido si hay error
     playFallbackSound()
   }
 }
@@ -279,6 +239,7 @@ watch(current, (n, o) => {
     recentTurns.value = [o, ...recentTurns.value.filter((turn) => turn !== o)].slice(0, 3)
     persistRecent()
   }
+  if (n && n !== o) flashTurn(n)
 })
 
 watch(
@@ -293,13 +254,20 @@ watch(
 
 /* Animación de número */
 const popAnim = ref(false)
-watch(showing, (n, o) => {
-  if (n !== o) {
+
+function flashTurn(ticket) {
+  if (!ticket || ticket === '---') return
+  popAnim.value = false
+  nextTick(() => {
     popAnim.value = true
-    setTimeout(() => (popAnim.value = false), 600)
-    // Anunciar el turno por voz cuando cambia
-    announceTurn(n)
-  }
+    setTimeout(() => { popAnim.value = false }, 600)
+  })
+  announceTurn(ticket)
+}
+
+watch(() => store.state.recallTick, (tick) => {
+  if (!tick || !current.value) return
+  flashTurn(current.value)
 })
 
 /* ===== Pantalla completa ===== */

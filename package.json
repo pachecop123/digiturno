@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server.js",
+    "prod": "node server.js --prod",
     "start": "concurrently \"npm run dev\" \"npm run server\""
   },
   "dependencies": {

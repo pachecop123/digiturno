@@ -28,6 +28,7 @@ let sharedState = {
   // prefix: 'C',
   prefix: '',
   lastAttended: null,
+  lastServed: null,
   ts: Date.now()
 }
 
@@ -150,11 +151,21 @@ app.delete('/api/ads/:filename', async (req, res) => {
   }
 })
 
-// Solo para producción: servir archivos estáticos
-// app.use(express.static(join(__dirname, 'dist')))
-// app.get('*', (req, res) => {
-//   res.sendFile(join(__dirname, 'dist', 'index.html'))
-// })
+const distDir = join(__dirname, 'dist')
+const distIndex = join(distDir, 'index.html')
+const servingDist = existsSync(distIndex)
+
+if (servingDist) {
+  app.use(express.static(distDir))
+  app.get('/{*splat}', (req, res, next) => {
+    const path = req.path
+    const isApi = path === '/api' || path.startsWith('/api/')
+    const isAdFile = path === '/ads' || path.startsWith('/ads/')
+    const isSocket = path === '/socket.io' || path.startsWith('/socket.io/')
+    if (isApi || isAdFile || isSocket) return next()
+    res.sendFile(distIndex)
+  })
+}
 
 // WebSocket connections
 io.on('connection', (socket) => {
@@ -176,6 +187,7 @@ io.on('connection', (socket) => {
   socket.on('callNext', () => {
     console.log('Servidor: Recibido callNext, cola actual:', sharedState.queue)
     if (sharedState.queue.length > 0) {
+      if (sharedState.current) sharedState.lastServed = sharedState.current
       const next = sharedState.queue.shift()
       sharedState.current = next
       sharedState.ts = Date.now()
@@ -184,6 +196,14 @@ io.on('connection', (socket) => {
     } else {
       console.log('Servidor: Cola vacía, no se puede llamar siguiente')
     }
+  })
+
+  socket.on('recallCurrent', () => {
+    if (!sharedState.current) return
+    io.emit('turnRecalled', {
+      current: sharedState.current,
+      timestamp: Date.now()
+    })
   })
 
   socket.on('finalizeCurrent', () => {
@@ -200,6 +220,7 @@ io.on('connection', (socket) => {
     sharedState.current = null
     sharedState.lastIssued = 0
     sharedState.lastAttended = null
+    sharedState.lastServed = null
     sharedState.ts = Date.now()
     io.emit('state', sharedState)
   })
@@ -224,10 +245,15 @@ io.on('connection', (socket) => {
 const adsDir = join(__dirname, 'public', 'ads')
 if (!existsSync(adsDir)) mkdirSync(adsDir, { recursive: true })
 
-const PORT = process.env.PORT || 3002
+const prodMode = process.argv.includes('--prod')
+const PORT = process.env.PORT || (prodMode ? 3000 : 3002)
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor corriendo en http://0.0.0.0:${PORT}`)
   console.log(`Accesible en la red local en: http://<tu-ip-local>:${PORT}`)
-  console.log(`Frontend de desarrollo en: http://localhost:3000`)
-  console.log(`Para producción, ejecuta: npm run build && npm run server`)
+  if (servingDist) {
+    console.log(`Aplicación: http://localhost:${PORT}/display`)
+  } else {
+    console.log(`Frontend de desarrollo en: http://localhost:3000`)
+    console.log(`Para producción: npm run build && npm run prod`)
+  }
 })

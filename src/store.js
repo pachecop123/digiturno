@@ -12,18 +12,18 @@ const state = reactive({
   // prefix: 'C',       // prefijo
   prefix: '',       // prefijo
   lastAttended: null,// último atendido ✅
+  lastServed: null,  // turno que estaba en atención al llamar el siguiente
+  recallTick: 0,     // aumenta en cada "volver a llamar"
+  lastRecallAt: 0,
   ts: 0,             // marca de tiempo para ordenar estados
 })
 
-// Conexión Socket.IO - conectar al mismo host pero puerto del servidor
-const serverPort = 3002
-const serverUrl = `${window.location.protocol}//${window.location.hostname}:${serverPort}`
-const socket = io(serverUrl, {
-  transports: ['polling'], // Solo usar polling para evitar problemas de WebSocket
+// Mismo origen que la página: Vite (3000) hace de proxy en desarrollo
+// y node server.js atiende Socket.IO directo en producción.
+const socket = io(window.location.origin, {
+  transports: ['websocket', 'polling'],
   forceNew: true,
   timeout: 20000,
-  upgrade: false, // Deshabilitar upgrade a websocket
-  // Para desarrollo, permitir conexiones inseguras
   rejectUnauthorized: false,
   // Configuraciones adicionales para estabilidad
   reconnection: true,
@@ -54,6 +54,7 @@ function toPlain() {
     lastIssued: Number(state.lastIssued) || 0,
     prefix: state.prefix || '',
     lastAttended: state.lastAttended ?? null,     // ✅ incluir en payload
+    lastServed: state.lastServed ?? null,
     ts: Date.now(),
   }
 }
@@ -68,6 +69,7 @@ function apply(data) {
   state.lastIssued   = Number(data.lastIssued || 0)
   state.prefix       = data.prefix || ''
   state.lastAttended = data.lastAttended ?? null  // ✅ aplicar remoto
+  state.lastServed   = data.lastServed ?? null
   state.ts           = data.ts || Date.now()
 }
 
@@ -103,12 +105,22 @@ function resetQueue() {
   // El estado se actualizará vía socket
 }
 
+function recallCurrent() {
+  console.log('Cliente: Emitiendo recallCurrent')
+  socket.emit('recallCurrent')
+}
+
 // Escuchar actualizaciones del servidor
 socket.on('state', (data) => {
   console.log('Cliente: Recibido estado del servidor:', data)
   apply(data)
   // Guardar en localStorage como respaldo
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)) } catch {}
+})
+
+socket.on('turnRecalled', (payload) => {
+  state.lastRecallAt = Number(payload?.timestamp) || Date.now()
+  state.recallTick = (Number(state.recallTick) || 0) + 1
 })
 
 // Eventos de conexión
@@ -147,4 +159,4 @@ if (channel) {
 }
 
 export { socket }
-export default { state, issueTicket, callNext, finalizeCurrent, resetQueue }
+export default { state, issueTicket, callNext, finalizeCurrent, resetQueue, recallCurrent }
