@@ -1,12 +1,7 @@
-const DIGITS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve']
-
 function spokenNumber(turnNumber) {
-  return String(turnNumber)
-    .trim()
-    .split('')
-    .map((ch) => (ch >= '0' && ch <= '9' ? DIGITS[Number(ch)] : ch === '-' ? '' : ch))
-    .filter(Boolean)
-    .join(' ')
+  const digits = String(turnNumber).replace(/\D/g, '')
+  if (!digits) return ''
+  return String(Number(digits))
 }
 
 export function speakTurn(turnNumber) {
